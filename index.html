@@ -1,0 +1,1352 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MI ASESOR FINANCIERO — Calculadora de Metas</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #050508;
+    --surface: #0d0d14;
+    --surface2: #13131e;
+    --surface3: #1a1a28;
+    --gold: #d4a017;
+    --gold-dim: #8a6610;
+    --gold-glow: rgba(212,160,23,0.18);
+    --cyan: #00e5ff;
+    --cyan-dim: rgba(0,229,255,0.12);
+    --red: #ff3b3b;
+    --green: #00ff9d;
+    --text: #e8e8f0;
+    --text-dim: #7070a0;
+    --border: rgba(212,160,23,0.15);
+    --border-hover: rgba(212,160,23,0.45);
+    --shadow: 0 8px 40px rgba(0,0,0,0.7);
+    --font-display: 'Bebas Neue', sans-serif;
+    --font-body: 'Rajdhani', sans-serif;
+    --font-mono: 'Share Tech Mono', monospace;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 16px;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── BACKGROUND TEXTURE ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(ellipse 80% 50% at 50% -10%, rgba(212,160,23,0.07) 0%, transparent 60%),
+      repeating-linear-gradient(0deg, transparent, transparent 40px, rgba(255,255,255,0.012) 40px, rgba(255,255,255,0.012) 41px),
+      repeating-linear-gradient(90deg, transparent, transparent 40px, rgba(255,255,255,0.012) 40px, rgba(255,255,255,0.012) 41px);
+    pointer-events: none; z-index: 0;
+  }
+
+  /* ── BAT LOGO SVG WATERMARK ── */
+  body::after {
+    content: '';
+    position: fixed;
+    bottom: -80px; right: -80px;
+    width: 500px; height: 500px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 120'%3E%3Cpath fill='rgba(212,160,23,0.04)' d='M100 20 C85 20 70 35 60 45 C50 35 35 25 20 30 C30 40 28 55 35 60 C25 65 15 75 10 90 C25 80 40 75 50 80 C55 90 60 100 65 105 C70 95 75 85 80 80 C85 85 90 90 95 95 L100 100 L105 95 C110 90 115 85 120 80 C125 85 130 95 135 105 C140 100 145 90 150 80 C160 75 175 80 190 90 C185 75 175 65 165 60 C172 55 170 40 180 30 C165 25 150 35 140 45 C130 35 115 20 100 20Z'/%3E%3C/svg%3E") center/contain no-repeat;
+    pointer-events: none; z-index: 0;
+  }
+
+  /* ── LAYOUT ── */
+  .wrapper { position: relative; z-index: 1; max-width: 1200px; margin: 0 auto; padding: 0 20px 60px; }
+
+  /* ── HEADER ── */
+  header {
+    padding: 40px 0 30px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 40px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .bat-icon {
+    width: 56px; height: 34px;
+    flex-shrink: 0;
+  }
+
+  .header-text { flex: 1; }
+
+  header h1 {
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 5vw, 3.4rem);
+    letter-spacing: 3px;
+    color: var(--gold);
+    text-shadow: 0 0 30px rgba(212,160,23,0.4);
+    line-height: 1;
+  }
+
+  header p {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+    margin-top: 4px;
+  }
+
+  /* ── TABS ── */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--surface);
+    padding: 4px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    margin-bottom: 36px;
+    overflow-x: auto;
+  }
+
+  .tab {
+    flex: 1;
+    min-width: 120px;
+    padding: 10px 16px;
+    font-family: var(--font-display);
+    font-size: 0.9rem;
+    letter-spacing: 1.5px;
+    color: var(--text-dim);
+    background: transparent;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: all 0.25s;
+    white-space: nowrap;
+  }
+
+  .tab:hover { color: var(--gold); }
+
+  .tab.active {
+    background: var(--surface3);
+    color: var(--gold);
+    box-shadow: 0 0 20px var(--gold-glow);
+    border: 1px solid var(--border-hover);
+  }
+
+  /* ── PANELS ── */
+  .panel { display: none; animation: fadeIn 0.35s ease; }
+  .panel.active { display: block; }
+
+  @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
+
+  /* ── GRID ── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 20px; }
+
+  @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+  @media (max-width: 700px) { .grid-3 { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 480px) { .grid-3 { grid-template-columns: 1fr; } }
+
+  /* ── CARD ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 28px;
+    transition: border-color 0.25s, box-shadow 0.25s;
+  }
+  .card:hover { border-color: var(--border-hover); box-shadow: 0 0 30px var(--gold-glow); }
+
+  .card-title {
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    letter-spacing: 2px;
+    color: var(--gold);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-title::before {
+    content: '';
+    display: inline-block;
+    width: 3px; height: 18px;
+    background: var(--gold);
+    border-radius: 2px;
+    box-shadow: 0 0 8px var(--gold);
+  }
+
+  /* ── FORM FIELDS ── */
+  .field { margin-bottom: 18px; }
+
+  label {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    margin-bottom: 7px;
+    font-family: var(--font-mono);
+  }
+
+  input[type="number"], input[type="text"], select {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 11px 14px;
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 1rem;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    -moz-appearance: textfield;
+  }
+  input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; }
+  input:focus, select:focus {
+    border-color: var(--gold);
+    box-shadow: 0 0 12px rgba(212,160,23,0.25);
+  }
+  select { cursor: pointer; }
+  select option { background: var(--surface2); }
+
+  /* ── RANGE SLIDER ── */
+  input[type="range"] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 4px;
+    background: var(--surface3);
+    border-radius: 2px;
+    outline: none;
+    margin-top: 8px;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px; height: 18px;
+    background: var(--gold);
+    border-radius: 50%;
+    cursor: pointer;
+    box-shadow: 0 0 10px rgba(212,160,23,0.6);
+  }
+  .range-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .range-val { font-family: var(--font-mono); color: var(--gold); font-size: 1rem; min-width: 54px; text-align: right; }
+
+  /* ── BUTTON ── */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 28px;
+    font-family: var(--font-display);
+    font-size: 1rem;
+    letter-spacing: 2px;
+    border: 1px solid var(--gold);
+    background: transparent;
+    color: var(--gold);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-transform: uppercase;
+  }
+  .btn:hover { background: var(--gold); color: #000; box-shadow: 0 0 20px rgba(212,160,23,0.5); }
+  .btn-full { width: 100%; justify-content: center; margin-top: 8px; }
+  .btn-sm { padding: 7px 16px; font-size: 0.82rem; }
+
+  /* ── STAT CARDS ── */
+  .stat {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 20px;
+    transition: all 0.25s;
+  }
+  .stat:hover { border-color: var(--border-hover); }
+  .stat-label { font-family: var(--font-mono); font-size: 0.7rem; color: var(--text-dim); letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 6px; }
+  .stat-value { font-family: var(--font-display); font-size: 1.6rem; color: var(--gold); letter-spacing: 1px; }
+  .stat-sub { font-size: 0.75rem; color: var(--text-dim); margin-top: 3px; }
+  .stat-value.green { color: var(--green); }
+  .stat-value.red { color: var(--red); }
+  .stat-value.cyan { color: var(--cyan); }
+
+  /* ── CHART WRAPPER ── */
+  .chart-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    margin-top: 24px;
+  }
+  .chart-wrap canvas { max-height: 320px; }
+
+  /* ── PROGRESS BAR ── */
+  .progress-bar-bg {
+    background: var(--surface3);
+    border-radius: 20px;
+    height: 10px;
+    overflow: hidden;
+    margin-top: 6px;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    border-radius: 20px;
+    background: linear-gradient(90deg, var(--gold-dim), var(--gold));
+    box-shadow: 0 0 10px var(--gold-glow);
+    transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+    width: 0%;
+  }
+
+  /* ── TABLE ── */
+  .tbl-wrap { overflow-x: auto; margin-top: 20px; }
+  table { width: 100%; border-collapse: collapse; font-family: var(--font-mono); font-size: 0.82rem; }
+  th {
+    font-family: var(--font-display);
+    letter-spacing: 1.5px;
+    font-size: 0.75rem;
+    color: var(--gold);
+    padding: 10px 12px;
+    text-align: right;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+  }
+  th:first-child { text-align: left; }
+  td { padding: 9px 12px; text-align: right; border-bottom: 1px solid rgba(255,255,255,0.04); color: var(--text-dim); }
+  td:first-child { text-align: left; color: var(--text); }
+  tr:hover td { background: rgba(212,160,23,0.04); }
+
+  /* ── GOAL LIST ── */
+  .goal-list { display: flex; flex-direction: column; gap: 14px; margin-top: 20px; }
+
+  .goal-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 20px;
+    transition: border-color 0.2s;
+    animation: fadeIn 0.3s ease;
+  }
+  .goal-item:hover { border-color: var(--border-hover); }
+  .goal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .goal-name { font-family: var(--font-display); letter-spacing: 1.5px; font-size: 1rem; color: var(--text); }
+  .goal-amount { font-family: var(--font-mono); color: var(--gold); font-size: 0.9rem; }
+  .goal-del { background: none; border: none; color: var(--red); cursor: pointer; font-size: 1rem; padding: 2px 6px; opacity: 0.6; transition: opacity 0.2s; }
+  .goal-del:hover { opacity: 1; }
+
+  /* ── ALERT BOX ── */
+  .alert {
+    padding: 14px 18px;
+    border-radius: 8px;
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    letter-spacing: 0.5px;
+    margin-top: 16px;
+    border-left: 3px solid;
+    display: none;
+  }
+  .alert.show { display: block; }
+  .alert.green { border-color: var(--green); background: rgba(0,255,157,0.07); color: var(--green); }
+  .alert.red { border-color: var(--red); background: rgba(255,59,59,0.07); color: var(--red); }
+  .alert.gold { border-color: var(--gold); background: var(--gold-glow); color: var(--gold); }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 640px) {
+    header { flex-direction: column; align-items: flex-start; gap: 12px; }
+    .card { padding: 20px 16px; }
+    .tabs { gap: 2px; }
+    .tab { min-width: 90px; padding: 8px 10px; font-size: 0.8rem; }
+  }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--surface); }
+  ::-webkit-scrollbar-thumb { background: var(--gold-dim); border-radius: 3px; }
+
+  /* ── TOOLTIP ── */
+  [data-tip] { position: relative; cursor: help; }
+  [data-tip]:hover::after {
+    content: attr(data-tip);
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 50%; transform: translateX(-50%);
+    background: var(--surface3);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    padding: 6px 10px;
+    border-radius: 5px;
+    white-space: nowrap;
+    z-index: 100;
+    pointer-events: none;
+  }
+
+  /* ── DIVIDER ── */
+  .divider { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+
+  .section-label {
+    font-family: var(--font-display);
+    font-size: 0.8rem;
+    letter-spacing: 3px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  .result-block {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    margin-top: 20px;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text-dim);
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    letter-spacing: 1px;
+  }
+</style>
+</head>
+<body>
+
+<div class="wrapper">
+
+  <!-- HEADER -->
+  <header>
+    <svg class="bat-icon" viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg">
+      <path fill="#d4a017" d="M100 20 C85 20 70 35 60 45 C50 35 35 25 20 30 C30 40 28 55 35 60 C25 65 15 75 10 90 C25 80 40 75 50 80 C55 90 60 100 65 105 C70 95 75 85 80 80 C85 85 90 90 95 95 L100 100 L105 95 C110 90 115 85 120 80 C125 85 130 95 135 105 C140 100 145 90 150 80 C160 75 175 80 190 90 C185 75 175 65 165 60 C172 55 170 40 180 30 C165 25 150 35 140 45 C130 35 115 20 100 20Z"/>
+    </svg>
+    <div class="header-text">
+      <h1>MI ASESOR FINANCIERO</h1>
+      <p>// CALCULADORA DE AHORRO &amp; METAS FINANCIERAS — GOTHAM EDITION</p>
+    </div>
+  </header>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('ahorro')">AHORRO SIMPLE</button>
+    <button class="tab" onclick="switchTab('interes')">INTERÉS COMPUESTO</button>
+    <button class="tab" onclick="switchTab('metas')">METAS</button>
+    <button class="tab" onclick="switchTab('pension')">JUBILACIÓN</button>
+    <button class="tab" onclick="switchTab('comparar')">COMPARAR</button>
+  </div>
+
+  <!-- ══════════════════════════════════════════════ -->
+  <!-- PANEL 1: AHORRO SIMPLE -->
+  <!-- ══════════════════════════════════════════════ -->
+  <div class="panel active" id="panel-ahorro">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">PARÁMETROS</div>
+
+        <div class="field">
+          <label>Capital inicial (MXN)</label>
+          <input type="number" id="a-capital" value="10000" min="0" placeholder="0">
+        </div>
+        <div class="field">
+          <label>Aportación mensual (MXN)</label>
+          <input type="number" id="a-mensual" value="2000" min="0">
+        </div>
+        <div class="field">
+          <label>Tasa de rendimiento anual (%)</label>
+          <div class="range-row">
+            <input type="range" id="a-tasa-r" min="0" max="25" step="0.1" value="8" oninput="syncRange('a-tasa','a-tasa-r')">
+            <span class="range-val" id="a-tasa-rv">8.0%</span>
+          </div>
+          <input type="number" id="a-tasa" value="8" step="0.1" min="0" max="100" oninput="syncInput('a-tasa','a-tasa-r','a-tasa-rv')">
+        </div>
+        <div class="field">
+          <label>Plazo (años)</label>
+          <div class="range-row">
+            <input type="range" id="a-años-r" min="1" max="50" value="10" oninput="syncRange('a-años','a-años-r')">
+            <span class="range-val" id="a-años-rv">10</span>
+          </div>
+          <input type="number" id="a-años" value="10" min="1" max="100" oninput="syncInput('a-años','a-años-r','a-años-rv')">
+        </div>
+        <div class="field">
+          <label>Frecuencia de capitalización</label>
+          <select id="a-freq">
+            <option value="12">Mensual</option>
+            <option value="4">Trimestral</option>
+            <option value="2">Semestral</option>
+            <option value="1">Anual</option>
+            <option value="365">Diaria</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Inflación anual estimada (%) <span data-tip="Para calcular rendimiento real">ⓘ</span></label>
+          <input type="number" id="a-inflacion" value="4.5" step="0.1" min="0" max="50">
+        </div>
+        <button class="btn btn-full" onclick="calcAhorro()">▶ CALCULAR</button>
+      </div>
+
+      <div>
+        <div class="grid-3" id="stats-ahorro">
+          <div class="stat">
+            <div class="stat-label">Monto final</div>
+            <div class="stat-value" id="sa-total">—</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Total aportado</div>
+            <div class="stat-value cyan" id="sa-aportado">—</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Intereses ganados</div>
+            <div class="stat-value green" id="sa-intereses">—</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Rendimiento real</div>
+            <div class="stat-value" id="sa-real">—</div>
+            <div class="stat-sub">Ajustado por inflación</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Factor multiplicador</div>
+            <div class="stat-value" id="sa-mult">—</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Poder adquisitivo</div>
+            <div class="stat-value" id="sa-poder">—</div>
+            <div class="stat-sub">Pesos de hoy</div>
+          </div>
+        </div>
+
+        <div class="chart-wrap" style="margin-top:20px;">
+          <div class="card-title" style="margin-bottom:16px;">EVOLUCIÓN DEL CAPITAL</div>
+          <canvas id="chart-ahorro"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- TABLA AMORTIZACIÓN -->
+    <div class="card" style="margin-top:24px;">
+      <div class="card-title">TABLA ANUAL</div>
+      <div class="tbl-wrap">
+        <table id="tbl-ahorro">
+          <thead>
+            <tr>
+              <th>Año</th>
+              <th>Aportaciones</th>
+              <th>Intereses</th>
+              <th>Balance</th>
+              <th>Crecimiento</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════ -->
+  <!-- PANEL 2: INTERÉS COMPUESTO AVANZADO -->
+  <!-- ══════════════════════════════════════════════ -->
+  <div class="panel" id="panel-interes">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">CALCULADORA IC</div>
+        <div class="field">
+          <label>Capital inicial</label>
+          <input type="number" id="ic-capital" value="50000" min="0">
+        </div>
+        <div class="field">
+          <label>Tasa anual nominal (%)</label>
+          <input type="number" id="ic-tasa" value="10" step="0.01" min="0">
+        </div>
+        <div class="field">
+          <label>Capitalización</label>
+          <select id="ic-freq">
+            <option value="1">Anual</option>
+            <option value="2">Semestral</option>
+            <option value="4">Trimestral</option>
+            <option value="12" selected>Mensual</option>
+            <option value="52">Semanal</option>
+            <option value="365">Diaria</option>
+            <option value="inf">Continua (e^rt)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Años</label>
+          <input type="number" id="ic-años" value="15" min="1" max="100">
+        </div>
+        <button class="btn btn-full" onclick="calcIC()">▶ CALCULAR</button>
+
+        <div class="result-block" id="ic-result" style="display:none;">
+          <div class="section-label">RESULTADOS</div>
+          <div class="grid-3">
+            <div class="stat">
+              <div class="stat-label">Monto final</div>
+              <div class="stat-value" id="ic-total">—</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label">Tasa efectiva anual</div>
+              <div class="stat-value green" id="ic-tea">—</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label">Intereses totales</div>
+              <div class="stat-value cyan" id="ic-int">—</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">COMPARATIVA DE CAPITALIZACIÓN</div>
+        <canvas id="chart-ic" style="max-height:340px;"></canvas>
+        <div class="alert gold show" id="ic-msg" style="margin-top:16px; display:none;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════ -->
+  <!-- PANEL 3: METAS FINANCIERAS -->
+  <!-- ══════════════════════════════════════════════ -->
+  <div class="panel" id="panel-metas">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">NUEVA META</div>
+        <div class="field">
+          <label>Nombre de la meta</label>
+          <input type="text" id="m-nombre" placeholder="Ej: Fondo de emergencia, Auto, Casa...">
+        </div>
+        <div class="field">
+          <label>Monto objetivo (MXN)</label>
+          <input type="number" id="m-objetivo" value="100000" min="1">
+        </div>
+        <div class="field">
+          <label>Ahorro actual / ya tengo</label>
+          <input type="number" id="m-actual" value="0" min="0">
+        </div>
+        <div class="field">
+          <label>Plazo deseado (meses)</label>
+          <input type="number" id="m-meses" value="24" min="1">
+        </div>
+        <div class="field">
+          <label>Rendimiento mensual estimado (%)</label>
+          <input type="number" id="m-rend" value="0.6" step="0.01" min="0">
+        </div>
+        <div class="field">
+          <label>Categoría</label>
+          <select id="m-cat">
+            <option>🛡️ Emergencia</option>
+            <option>🏠 Inmueble</option>
+            <option>🚗 Vehículo</option>
+            <option>📚 Educación</option>
+            <option>✈️ Viaje</option>
+            <option>💼 Inversión</option>
+            <option>🎯 Otro</option>
+          </select>
+        </div>
+        <button class="btn btn-full" onclick="addMeta()">+ AGREGAR META</button>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">MIS METAS</div>
+          <div class="goal-list" id="goal-list">
+            <div class="empty-state" id="goals-empty">// NO HAY METAS REGISTRADAS<br>Agrega tu primera misión, detective.</div>
+          </div>
+        </div>
+        <div class="chart-wrap" style="margin-top:20px; display:none;" id="metas-chart-wrap">
+          <div class="card-title" style="margin-bottom:16px;">PROGRESO DE METAS</div>
+          <canvas id="chart-metas" style="max-height:280px;"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════ -->
+  <!-- PANEL 4: JUBILACIÓN / PENSIÓN -->
+  <!-- ══════════════════════════════════════════════ -->
+  <div class="panel" id="panel-pension">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">PLANEACIÓN DE RETIRO</div>
+        <div class="field">
+          <label>Edad actual</label>
+          <input type="number" id="p-edad" value="25" min="15" max="80">
+        </div>
+        <div class="field">
+          <label>Edad de retiro deseada</label>
+          <input type="number" id="p-retiro" value="65" min="30" max="90">
+        </div>
+        <div class="field">
+          <label>Ahorro actual para retiro</label>
+          <input type="number" id="p-actual" value="0" min="0">
+        </div>
+        <div class="field">
+          <label>Aportación mensual al retiro</label>
+          <input type="number" id="p-mensual" value="3000" min="0">
+        </div>
+        <div class="field">
+          <label>Rendimiento anual esperado (%)</label>
+          <input type="number" id="p-tasa" value="7" step="0.1" min="0">
+        </div>
+        <div class="field">
+          <label>Gasto mensual en retiro (hoy)</label>
+          <input type="number" id="p-gasto" value="20000" min="0">
+        </div>
+        <div class="field">
+          <label>Inflación esperada (%)</label>
+          <input type="number" id="p-inflacion" value="4.5" step="0.1" min="0">
+        </div>
+        <div class="field">
+          <label>Expectativa de vida</label>
+          <input type="number" id="p-vida" value="85" min="60" max="120">
+        </div>
+        <button class="btn btn-full" onclick="calcPension()">▶ PROYECTAR RETIRO</button>
+      </div>
+
+      <div>
+        <div class="grid-3" id="stats-pension">
+          <div class="stat">
+            <div class="stat-label">Años restantes</div>
+            <div class="stat-value" id="pp-años">—</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Fondo al retiro</div>
+            <div class="stat-value green" id="pp-fondo">—</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Fondo necesario</div>
+            <div class="stat-value" id="pp-necesario">—</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Brecha</div>
+            <div class="stat-value" id="pp-brecha">—</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Mensualidad retiro</div>
+            <div class="stat-value cyan" id="pp-mensual">—</div>
+            <div class="stat-sub">Valor futuro</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Tasa de reemplazo</div>
+            <div class="stat-value" id="pp-reemplazo">—</div>
+          </div>
+        </div>
+
+        <div class="alert" id="pension-alert" style="margin-top:16px;"></div>
+
+        <div class="chart-wrap" style="margin-top:20px;">
+          <div class="card-title" style="margin-bottom:16px;">PROYECCIÓN DE RETIRO</div>
+          <canvas id="chart-pension" style="max-height:280px;"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════ -->
+  <!-- PANEL 5: COMPARAR ESTRATEGIAS -->
+  <!-- ══════════════════════════════════════════════ -->
+  <div class="panel" id="panel-comparar">
+    <div class="card" style="margin-bottom:24px;">
+      <div class="card-title">COMPARAR ESTRATEGIAS DE AHORRO</div>
+      <p style="font-size:0.85rem; color:var(--text-dim); margin-bottom:20px; font-family:var(--font-mono);">
+        Define dos estrategias y compara su rendimiento final. El tiempo en el mercado siempre gana al timing del mercado.
+      </p>
+
+      <div class="grid-2">
+        <!-- Estrategia A -->
+        <div style="background:var(--surface2); border:1px solid rgba(0,229,255,0.2); border-radius:10px; padding:20px;">
+          <div style="font-family:var(--font-display); color:var(--cyan); letter-spacing:2px; margin-bottom:16px;">ESTRATEGIA A</div>
+          <div class="field"><label>Capital inicial</label><input type="number" id="ca-capital" value="50000"></div>
+          <div class="field"><label>Aportación mensual</label><input type="number" id="ca-mensual" value="3000"></div>
+          <div class="field"><label>Tasa anual (%)</label><input type="number" id="ca-tasa" value="6" step="0.1"></div>
+          <div class="field"><label>Años</label><input type="number" id="ca-años" value="20"></div>
+        </div>
+
+        <!-- Estrategia B -->
+        <div style="background:var(--surface2); border:1px solid rgba(212,160,23,0.2); border-radius:10px; padding:20px;">
+          <div style="font-family:var(--font-display); color:var(--gold); letter-spacing:2px; margin-bottom:16px;">ESTRATEGIA B</div>
+          <div class="field"><label>Capital inicial</label><input type="number" id="cb-capital" value="10000"></div>
+          <div class="field"><label>Aportación mensual</label><input type="number" id="cb-mensual" value="5000"></div>
+          <div class="field"><label>Tasa anual (%)</label><input type="number" id="cb-tasa" value="10" step="0.1"></div>
+          <div class="field"><label>Años</label><input type="number" id="cb-años" value="20"></div>
+        </div>
+      </div>
+      <button class="btn btn-full" style="margin-top:20px;" onclick="calcComparar()">▶ COMPARAR</button>
+    </div>
+
+    <div id="comp-results" style="display:none;">
+      <div class="grid-3" style="margin-bottom:24px;">
+        <div class="stat">
+          <div class="stat-label">Monto A</div>
+          <div class="stat-value cyan" id="cr-a">—</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Monto B</div>
+          <div class="stat-value" id="cr-b">—</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Diferencia</div>
+          <div class="stat-value green" id="cr-diff">—</div>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <div class="card-title" style="margin-bottom:16px;">COMPARATIVA DE ESTRATEGIAS</div>
+        <canvas id="chart-comp" style="max-height:340px;"></canvas>
+      </div>
+    </div>
+  </div>
+
+</div><!-- end wrapper -->
+
+<script>
+// ═══════════════════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════════════════
+const fmt = (n) => new Intl.NumberFormat('es-MX', { style:'currency', currency:'MXN', maximumFractionDigits:0 }).format(n);
+const fmtPct = (n) => (n >= 0 ? '+' : '') + n.toFixed(2) + '%';
+const $ = (id) => document.getElementById(id);
+const numVal = (id) => parseFloat($(id).value) || 0;
+
+function syncRange(inputId, rangeId) {
+  const v = numVal(inputId);
+  $(rangeId).value = v;
+  $(`${rangeId}v`).textContent = inputId.includes('tasa') ? v.toFixed(1) + '%' : v;
+}
+
+function syncInput(inputId, rangeId, labelId) {
+  const v = parseFloat($(inputId).value) || 0;
+  $(rangeId).value = v;
+  $(labelId).textContent = inputId.includes('tasa') ? v.toFixed(1) + '%' : v;
+  $(inputId).value = v;
+}
+
+// Init sliders
+['a-tasa', 'a-años'].forEach(id => syncRange(id, id + '-r'));
+
+// ═══════════════════════════════════════════════════════
+// TABS
+// ═══════════════════════════════════════════════════════
+function switchTab(name) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  $('panel-' + name).classList.add('active');
+  const tabs = { ahorro:0, interes:1, metas:2, pension:3, comparar:4 };
+  document.querySelectorAll('.tab')[tabs[name]].classList.add('active');
+}
+
+// ═══════════════════════════════════════════════════════
+// CHART HELPERS
+// ═══════════════════════════════════════════════════════
+const charts = {};
+
+function makeChart(id, type, data, options = {}) {
+  if (charts[id]) { charts[id].destroy(); }
+  const ctx = $(id).getContext('2d');
+  const baseOpts = {
+    responsive: true,
+    animation: { duration: 700, easing: 'easeInOutQuart' },
+    plugins: {
+      legend: { labels: { color: '#7070a0', font: { family: 'Share Tech Mono', size: 11 } } },
+      tooltip: {
+        backgroundColor: '#13131e',
+        borderColor: 'rgba(212,160,23,0.3)',
+        borderWidth: 1,
+        titleColor: '#d4a017',
+        bodyColor: '#e8e8f0',
+        callbacks: {
+          label: (ctx) => {
+            const v = ctx.parsed.y !== undefined ? ctx.parsed.y : ctx.parsed;
+            return ' ' + fmt(v);
+          }
+        }
+      }
+    },
+    scales: type !== 'doughnut' && type !== 'radar' ? {
+      x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#7070a0', font: { family: 'Share Tech Mono', size: 10 } } },
+      y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#7070a0', font: { family: 'Share Tech Mono', size: 10 }, callback: v => fmt(v) } }
+    } : {}
+  };
+  charts[id] = new Chart(ctx, { type, data, options: { ...baseOpts, ...options } });
+}
+
+// ═══════════════════════════════════════════════════════
+// PANEL 1: AHORRO SIMPLE
+// ═══════════════════════════════════════════════════════
+function calcAhorro() {
+  const P  = numVal('a-capital');
+  const pmt = numVal('a-mensual');
+  const r  = numVal('a-tasa') / 100;
+  const n  = Math.round(numVal('a-años'));
+  const m  = numVal('a-freq');
+  const inf = numVal('a-inflacion') / 100;
+
+  const rm = r / m;          // tasa por período
+  const periods = n * m;     // total períodos
+  const pmtPeriod = pmt * 12 / m; // aportación por período
+
+  // FV con aportación al inicio de período
+  const FV = P * Math.pow(1 + rm, periods)
+           + pmtPeriod * ((Math.pow(1 + rm, periods) - 1) / rm);
+
+  const totalAportado = P + pmt * 12 * n;
+  const intereses = FV - totalAportado;
+  const realRate = (r - inf) / (1 + inf);
+  const poderAdq = FV / Math.pow(1 + inf, n);
+
+  $('sa-total').textContent     = fmt(FV);
+  $('sa-aportado').textContent  = fmt(totalAportado);
+  $('sa-intereses').textContent = fmt(intereses);
+  $('sa-real').textContent      = (realRate * 100).toFixed(2) + '%';
+  $('sa-mult').textContent      = 'x' + (FV / totalAportado).toFixed(2);
+  $('sa-poder').textContent     = fmt(poderAdq);
+
+  // Color rendimiento real
+  $('sa-real').className = 'stat-value ' + (realRate >= 0 ? 'green' : 'red');
+
+  // Datos anuales para gráfica y tabla
+  const labels = [], dataAhorro = [], dataAport = [], dataIntereses = [];
+  const tbody = $('tbl-ahorro').querySelector('tbody');
+  tbody.innerHTML = '';
+  let prevFV = P;
+
+  for (let y = 1; y <= n; y++) {
+    const perY = y * m;
+    const fvy = P * Math.pow(1 + rm, perY)
+              + pmtPeriod * ((Math.pow(1 + rm, perY) - 1) / rm);
+    const aportY = P + pmt * 12 * y;
+    const intY = fvy - aportY;
+    const crecimiento = ((fvy / prevFV) - 1) * 100;
+
+    labels.push('Año ' + y);
+    dataAhorro.push(Math.round(fvy));
+    dataAport.push(Math.round(aportY));
+    dataIntereses.push(Math.round(intY));
+
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>Año ${y}</td><td>${fmt(aportY)}</td><td>${fmt(intY)}</td><td>${fmt(fvy)}</td><td style="color:${crecimiento>0?'var(--green)':'var(--red)'}">+${crecimiento.toFixed(1)}%</td>`;
+    tbody.appendChild(tr);
+    prevFV = fvy;
+  }
+
+  makeChart('chart-ahorro', 'line', {
+    labels,
+    datasets: [
+      {
+        label: 'Balance total',
+        data: dataAhorro,
+        borderColor: '#d4a017',
+        backgroundColor: 'rgba(212,160,23,0.08)',
+        fill: true,
+        tension: 0.4,
+        pointRadius: n <= 20 ? 3 : 0,
+        pointBackgroundColor: '#d4a017',
+        borderWidth: 2,
+      },
+      {
+        label: 'Capital aportado',
+        data: dataAport,
+        borderColor: '#00e5ff',
+        backgroundColor: 'rgba(0,229,255,0.05)',
+        fill: true,
+        tension: 0.4,
+        pointRadius: 0,
+        borderWidth: 1.5,
+        borderDash: [4,4],
+      },
+      {
+        label: 'Intereses acumulados',
+        data: dataIntereses,
+        borderColor: '#00ff9d',
+        backgroundColor: 'rgba(0,255,157,0.05)',
+        fill: true,
+        tension: 0.4,
+        pointRadius: 0,
+        borderWidth: 1.5,
+      }
+    ]
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+// PANEL 2: INTERÉS COMPUESTO
+// ═══════════════════════════════════════════════════════
+function calcIC() {
+  const P = numVal('ic-capital');
+  const r = numVal('ic-tasa') / 100;
+  const n = numVal('ic-años');
+  const freq = $('ic-freq').value;
+
+  const freqs = { '1':1, '2':2, '4':4, '12':12, '52':52, '365':365 };
+
+  const compute = (P, r, n, f) => {
+    if (f === 'inf') return P * Math.exp(r * n);
+    return P * Math.pow(1 + r / f, f * n);
+  };
+
+  const m = freq === 'inf' ? 'inf' : freqs[freq];
+  const FV = compute(P, r, n, m);
+  const tea = m === 'inf' ? (Math.exp(r) - 1) : (Math.pow(1 + r / m, m) - 1);
+
+  $('ic-total').textContent = fmt(FV);
+  $('ic-tea').textContent   = (tea * 100).toFixed(4) + '%';
+  $('ic-int').textContent   = fmt(FV - P);
+  $('ic-result').style.display = 'block';
+  $('ic-msg').style.display = 'block';
+  $('ic-msg').textContent   = `Con capitalización ${freq === 'inf' ? 'continua' : ['anual','semestral','trimestral','mensual','semanal','diaria'][['1','2','4','12','52','365'].indexOf(freq)]}, la TEA es ${(tea*100).toFixed(4)}%. ${m >= 12 ? 'La alta frecuencia maximiza el efecto del interés compuesto.' : 'Incrementar la frecuencia aumentaría tu rendimiento.'}`;
+
+  // Comparativa de todas las frecuencias
+  const allFreqs = [{ label:'Anual', m:1 }, { label:'Semestral', m:2 }, { label:'Trim.', m:4 }, { label:'Mensual', m:12 }, { label:'Semanal', m:52 }, { label:'Diaria', m:365 }, { label:'Continua', m:'inf' }];
+  const years = Array.from({length: n}, (_, i) => i + 1);
+  const colors = ['#d4a017','#00e5ff','#00ff9d','#ff9d00','#c084fc','#f97316','#ec4899'];
+
+  makeChart('chart-ic', 'line', {
+    labels: years.map(y => 'Año ' + y),
+    datasets: allFreqs.map((f, i) => ({
+      label: f.label,
+      data: years.map(y => Math.round(compute(P, r, y, f.m))),
+      borderColor: colors[i],
+      backgroundColor: colors[i] + '18',
+      tension: 0.4,
+      pointRadius: 0,
+      borderWidth: i === allFreqs.findIndex(f2 => String(f2.m) === String(m)) ? 3 : 1.5,
+    }))
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+// PANEL 3: METAS FINANCIERAS
+// ═══════════════════════════════════════════════════════
+let metas = [];
+let chartMetasObj = null;
+
+function addMeta() {
+  const nombre   = $('m-nombre').value.trim() || 'Meta ' + (metas.length + 1);
+  const objetivo = numVal('m-objetivo');
+  const actual   = numVal('m-actual');
+  const meses    = numVal('m-meses');
+  const rend     = numVal('m-rend') / 100;
+  const cat      = $('m-cat').value;
+
+  if (objetivo <= 0) { alert('El monto objetivo debe ser mayor a 0'); return; }
+  if (actual >= objetivo) { alert('Ya alcanzaste el objetivo. ¡Batman nunca se detiene, sube la meta!'); return; }
+
+  // Aportación mensual necesaria con interés compuesto
+  // PMT = (FV - PV*(1+r)^n) * r / ((1+r)^n - 1)
+  let pmt;
+  const FV = objetivo;
+  const PV = actual;
+  if (rend < 0.00001) {
+    pmt = (FV - PV) / meses;
+  } else {
+    pmt = (FV - PV * Math.pow(1 + rend, meses)) * rend / (Math.pow(1 + rend, meses) - 1);
+  }
+
+  const progreso = (actual / objetivo) * 100;
+
+  metas.push({ nombre, objetivo, actual, meses, rend, cat, pmt, progreso, id: Date.now() });
+  renderMetas();
+  $('m-nombre').value = '';
+}
+
+function removeMeta(id) {
+  metas = metas.filter(m => m.id !== id);
+  renderMetas();
+}
+
+function renderMetas() {
+  const list = $('goal-list');
+  const empty = $('goals-empty');
+
+  if (metas.length === 0) {
+    list.innerHTML = '';
+    list.appendChild(empty);
+    empty.style.display = 'block';
+    $('metas-chart-wrap').style.display = 'none';
+    return;
+  }
+
+  empty.style.display = 'none';
+  list.innerHTML = '';
+
+  metas.forEach(m => {
+    const el = document.createElement('div');
+    el.className = 'goal-item';
+    el.innerHTML = `
+      <div class="goal-header">
+        <div>
+          <span style="font-size:1rem; margin-right:6px;">${m.cat.split(' ')[0]}</span>
+          <span class="goal-name">${m.nombre}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;">
+          <span class="goal-amount">${fmt(m.actual)} / ${fmt(m.objetivo)}</span>
+          <button class="goal-del" onclick="removeMeta(${m.id})">✕</button>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+        <span style="font-family:var(--font-mono);font-size:0.75rem;color:var(--text-dim);">PROGRESO</span>
+        <span style="font-family:var(--font-mono);font-size:0.75rem;color:var(--gold);">${m.progreso.toFixed(1)}%</span>
+      </div>
+      <div class="progress-bar-bg"><div class="progress-bar-fill" style="width:${Math.min(m.progreso,100)}%"></div></div>
+      <div style="display:flex;justify-content:space-between;margin-top:12px;gap:16px;flex-wrap:wrap;">
+        <span style="font-family:var(--font-mono);font-size:0.75rem;color:var(--text-dim);">
+          Plazo: <span style="color:var(--cyan)">${m.meses} meses</span>
+        </span>
+        <span style="font-family:var(--font-mono);font-size:0.75rem;color:var(--text-dim);">
+          Ahorro mensual necesario: <span style="color:var(--green);font-weight:700;">${fmt(m.pmt)}</span>
+        </span>
+        <span style="font-family:var(--font-mono);font-size:0.75rem;color:var(--text-dim);">
+          Faltan: <span style="color:var(--gold)">${fmt(m.objetivo - m.actual)}</span>
+        </span>
+      </div>
+    `;
+    list.appendChild(el);
+  });
+
+  $('metas-chart-wrap').style.display = 'block';
+
+  // Gráfica doughnut
+  makeChart('chart-metas', 'bar', {
+    labels: metas.map(m => m.nombre),
+    datasets: [
+      {
+        label: 'Alcanzado',
+        data: metas.map(m => m.actual),
+        backgroundColor: 'rgba(212,160,23,0.7)',
+        borderColor: '#d4a017',
+        borderWidth: 1,
+      },
+      {
+        label: 'Faltante',
+        data: metas.map(m => m.objetivo - m.actual),
+        backgroundColor: 'rgba(0,229,255,0.25)',
+        borderColor: '#00e5ff',
+        borderWidth: 1,
+      }
+    ]
+  }, {
+    plugins: {
+      legend: { labels: { color: '#7070a0', font: { family: 'Share Tech Mono', size: 11 } } },
+      tooltip: { callbacks: { label: (c) => ' ' + fmt(c.parsed.y) } }
+    },
+    scales: {
+      x: { stacked: true, grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#7070a0', font: { family: 'Share Tech Mono', size: 10 } } },
+      y: { stacked: true, grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#7070a0', font: { family: 'Share Tech Mono', size: 10 }, callback: v => fmt(v) } }
+    }
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+// PANEL 4: JUBILACIÓN
+// ═══════════════════════════════════════════════════════
+function calcPension() {
+  const edadActual  = numVal('p-edad');
+  const edadRetiro  = numVal('p-retiro');
+  const actual      = numVal('p-actual');
+  const pmt         = numVal('p-mensual');
+  const tasa        = numVal('p-tasa') / 100;
+  const gastoHoy    = numVal('p-gasto');
+  const inflacion   = numVal('p-inflacion') / 100;
+  const vidaTotal   = numVal('p-vida');
+
+  if (edadRetiro <= edadActual) { alert('La edad de retiro debe ser mayor a la edad actual'); return; }
+
+  const añosAcum = edadRetiro - edadActual;
+  const añosDisfrutar = vidaTotal - edadRetiro;
+
+  // Fondo acumulado al retiro
+  const rm = tasa / 12;
+  const periods = añosAcum * 12;
+  const fondoAcum = actual * Math.pow(1 + rm, periods)
+                  + pmt * ((Math.pow(1 + rm, periods) - 1) / rm);
+
+  // Gasto mensual en retiro (ajustado por inflación)
+  const gastoRetiro = gastoHoy * Math.pow(1 + inflacion, añosAcum);
+
+  // Fondo necesario para financiar retiro (VP de anualidad)
+  // Tasa real en retiro (suponemos misma)
+  const tasaReal = (tasa - inflacion) / (1 + inflacion);
+  const fondoNecesario = tasaReal > 0.0001
+    ? gastoRetiro * 12 * (1 - Math.pow(1 + tasaReal / 12, -añosDisfrutar * 12)) / (tasaReal / 12)
+    : gastoRetiro * 12 * añosDisfrutar;
+
+  const brecha = fondoAcum - fondoNecesario;
+  const reemplazo = (fondoAcum / fondoNecesario) * 100;
+  const mensualRetiro = fondoAcum * (rm / (1 - Math.pow(1 + rm, -añosDisfrutar * 12)));
+
+  $('pp-años').textContent    = añosAcum + ' años';
+  $('pp-fondo').textContent   = fmt(fondoAcum);
+  $('pp-necesario').textContent = fmt(fondoNecesario);
+  $('pp-brecha').textContent  = fmt(brecha);
+  $('pp-mensual').textContent = fmt(mensualRetiro);
+  $('pp-reemplazo').textContent = reemplazo.toFixed(1) + '%';
+
+  $('pp-brecha').className = 'stat-value ' + (brecha >= 0 ? 'green' : 'red');
+  $('pp-reemplazo').className = 'stat-value ' + (reemplazo >= 80 ? 'green' : reemplazo >= 60 ? '' : 'red');
+
+  const alerta = $('pension-alert');
+  if (brecha >= 0) {
+    alerta.className = 'alert green show';
+    alerta.textContent = `✓ Tu estrategia es viable. Tendrás un superávit de ${fmt(brecha)}. Tasa de reemplazo: ${reemplazo.toFixed(1)}%.`;
+  } else {
+    alerta.className = 'alert red show';
+    const pmtExtra = Math.abs(brecha) * rm / (Math.pow(1 + rm, periods) - 1);
+    alerta.textContent = `⚠ Déficit de ${fmt(Math.abs(brecha))}. Necesitas ahorrar ${fmt(pmtExtra)} adicionales/mes, o incrementar tu rendimiento.`;
+  }
+
+  // Gráfica: proyección acumulación y desacumulación
+  const labelsP = [], dataFondo = [], fondoRef = [];
+  let balance = actual;
+  let año = 0;
+
+  for (let y = 1; y <= añosAcum; y++) {
+    for (let mm = 0; mm < 12; mm++) {
+      balance = balance * (1 + rm) + pmt;
+    }
+    labelsP.push('Año ' + y + '\n(Edad ' + (edadActual + y) + ')');
+    dataFondo.push(Math.round(balance));
+    fondoRef.push(Math.round(fondoNecesario));
+    año++;
+  }
+
+  let retBalance = fondoAcum;
+  for (let y = 1; y <= Math.min(añosDisfrutar, 35); y++) {
+    for (let mm = 0; mm < 12; mm++) {
+      retBalance = retBalance * (1 + rm) - gastoRetiro;
+      if (retBalance < 0) retBalance = 0;
+    }
+    labelsP.push('Ret ' + y + '\n(Edad ' + (edadRetiro + y) + ')');
+    dataFondo.push(Math.round(retBalance));
+    fondoRef.push(0);
+    año++;
+  }
+
+  makeChart('chart-pension', 'line', {
+    labels: labelsP,
+    datasets: [
+      {
+        label: 'Proyección de fondo',
+        data: dataFondo,
+        borderColor: '#d4a017',
+        backgroundColor: 'rgba(212,160,23,0.08)',
+        fill: true,
+        tension: 0.4,
+        pointRadius: 0,
+        borderWidth: 2,
+      },
+      {
+        label: 'Fondo necesario',
+        data: fondoRef.concat(new Array(Math.min(añosDisfrutar,35)).fill(null)),
+        borderColor: '#00e5ff',
+        borderDash: [6,3],
+        tension: 0,
+        pointRadius: 0,
+        borderWidth: 1.5,
+        fill: false,
+      }
+    ]
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+// PANEL 5: COMPARAR
+// ═══════════════════════════════════════════════════════
+function calcComparar() {
+  const getStr = (prefix) => ({
+    P: numVal(prefix + 'capital'),
+    pmt: numVal(prefix + 'mensual'),
+    r: numVal(prefix + 'tasa') / 100,
+    n: numVal(prefix + 'años'),
+  });
+
+  const A = getStr('ca-');
+  const B = getStr('cb-');
+
+  const fv = ({ P, pmt, r, n }) => {
+    const rm = r / 12;
+    const periods = n * 12;
+    if (rm < 0.0001) return P + pmt * periods;
+    return P * Math.pow(1 + rm, periods) + pmt * ((Math.pow(1 + rm, periods) - 1) / rm);
+  };
+
+  const years = Math.max(A.n, B.n);
+  const labels = Array.from({ length: years }, (_, i) => 'Año ' + (i + 1));
+
+  const dataA = labels.map((_, i) => {
+    const y = Math.min(i + 1, A.n);
+    return i < A.n ? Math.round(fv({ ...A, n: i + 1 })) : null;
+  });
+  const dataB = labels.map((_, i) => {
+    return i < B.n ? Math.round(fv({ ...B, n: i + 1 })) : null;
+  });
+
+  const finalA = fv(A);
+  const finalB = fv(B);
+  const winner = finalA > finalB ? 'A' : 'B';
+
+  $('cr-a').textContent = fmt(finalA);
+  $('cr-b').textContent = fmt(finalB);
+  $('cr-diff').textContent = fmt(Math.abs(finalA - finalB));
+  $('cr-diff').className = 'stat-value ' + (finalA > finalB ? 'cyan' : 'green');
+
+  $('comp-results').style.display = 'block';
+
+  makeChart('chart-comp', 'line', {
+    labels,
+    datasets: [
+      {
+        label: 'Estrategia A',
+        data: dataA,
+        borderColor: '#00e5ff',
+        backgroundColor: 'rgba(0,229,255,0.07)',
+        fill: true,
+        tension: 0.4,
+        pointRadius: 0,
+        borderWidth: 2.5,
+      },
+      {
+        label: 'Estrategia B',
+        data: dataB,
+        borderColor: '#d4a017',
+        backgroundColor: 'rgba(212,160,23,0.07)',
+        fill: true,
+        tension: 0.4,
+        pointRadius: 0,
+        borderWidth: 2.5,
+      }
+    ]
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+// INIT: auto-calcular al cargar
+// ═══════════════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  calcAhorro();
+  calcIC();
+  calcComparar();
+  renderMetas();
+
+  // Auto-recalcular en cambios
+  const ahorroIds = ['a-capital','a-mensual','a-tasa','a-años','a-freq','a-inflacion'];
+  ahorroIds.forEach(id => {
+    const el = $(id);
+    if (el) el.addEventListener('change', calcAhorro);
+  });
+
+  // Sync rangos en tiempo real
+  $('a-tasa-r').addEventListener('input', () => {
+    const v = parseFloat($('a-tasa-r').value);
+    $('a-tasa').value = v;
+    $('a-tasa-rv').textContent = v.toFixed(1) + '%';
+    calcAhorro();
+  });
+  $('a-años-r').addEventListener('input', () => {
+    const v = parseFloat($('a-años-r').value);
+    $('a-años').value = v;
+    $('a-años-rv').textContent = v;
+    calcAhorro();
+  });
+});
+</script>
+</body>
+</html>
